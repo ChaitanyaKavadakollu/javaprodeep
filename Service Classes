@@ -1,0 +1,56 @@
+package com.evia.ai.services;
+
+import com.evia.ai.models.Item;
+import com.evia.ai.repositories.ItemRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Optional;
+
+@Service
+public class ItemService {
+    
+    @Autowired
+    private ItemRepository itemRepository;
+    
+    public Optional<Item> findByName(String name) {
+        return itemRepository.findByName(name);
+    }
+    
+    public List<Item> searchItems(String query) {
+        return itemRepository.findByNameContainingIgnoreCase(query);
+    }
+    
+    public Item saveItem(Item item) {
+        return itemRepository.save(item);
+    }
+    
+    public Optional<Item> findById(Long id) {
+        return itemRepository.findById(id);
+    }
+    
+    public List<Item> getUserContributions(Long userId) {
+        return itemRepository.findByContributedBy(userId);
+    }
+    
+    public boolean validateItemContent(Item item) {
+        // Simple validation - in a real application, this would use more sophisticated AI
+        if (item.getName() == null || item.getName().trim().isEmpty()) return false;
+        if (item.getRawMaterials() == null || item.getRawMaterials().trim().isEmpty()) return false;
+        if (item.getHowToMake() == null || item.getHowToMake().trim().isEmpty()) return false;
+        if (item.getHowToUse() == null || item.getHowToUse().trim().isEmpty()) return false;
+        if (item.getWhereToUse() == null || item.getWhereToUse().trim().isEmpty()) return false;
+        
+        // Check for inappropriate content (simplified)
+        String[] inappropriateWords = {"spam", "badword", "inappropriate"};
+        String content = item.getRawMaterials() + " " + item.getHowToMake() + " " + 
+                         item.getHowToUse() + " " + item.getWhereToUse();
+        
+        for (String word : inappropriateWords) {
+            if (content.toLowerCase().contains(word)) return false;
+        }
+        
+        return true;
+    }
+}

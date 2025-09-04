@@ -1,0 +1,91 @@
+package com.evia.ai.models;
+
+import javax.persistence.*;
+import javax.validation.constraints.NotBlank;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "users")
+public class User {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    
+    @NotBlank
+    private String username;
+    
+    @NotBlank
+    private String email;
+    
+    private String phone;
+    
+    @NotBlank
+    private String password;
+    
+    private int credits = 0;
+    
+    private LocalDateTime createdAt;
+    
+    // Constructors, getters, and setters
+    public User() {}
+    
+    public User(String username, String email, String password) {
+        this.username = username;
+        this.email = email;
+        this.password = password;
+        this.createdAt = LocalDateTime.now();
+    }
+    
+    // Getters and setters for all fields
+    // ...
+}
+package com.evia.ai.models;
+
+import javax.persistence.*;
+import javax.validation.constraints.NotBlank;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "items")
+public class Item {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    
+    @NotBlank
+    private String name;
+    
+    @Column(length = 2000)
+    private String rawMaterials;
+    
+    @Column(length = 5000)
+    private String howToMake;
+    
+    @Column(length = 2000)
+    private String howToUse;
+    
+    @Column(length = 2000)
+    private String whereToUse;
+    
+    private Long contributedBy;
+    
+    private LocalDateTime createdAt;
+    
+    private boolean verified = false;
+    
+    // Constructors, getters, and setters
+    public Item() {}
+    
+    public Item(String name, String rawMaterials, String howToMake, String howToUse, String whereToUse, Long contributedBy) {
+        this.name = name;
+        this.rawMaterials = rawMaterials;
+        this.howToMake = howToMake;
+        this.howToUse = howToUse;
+        this.whereToUse = whereToUse;
+        this.contributedBy = contributedBy;
+        this.createdAt = LocalDateTime.now();
+    }
+    
+    // Getters and setters for all fields
+    // ...
+}

@@ -1,0 +1,123 @@
+package com.evia.ai.controllers;
+
+import com.evia.ai.models.Item;
+import com.evia.ai.models.User;
+import com.evia.ai.payload.request.ItemRequest;
+import com.evia.ai.payload.response.MessageResponse;
+import com.evia.ai.security.services.UserDetailsImpl;
+import com.evia.ai.services.ItemService;
+import com.evia.ai.services.UserService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+import javax.validation.Valid;
+import java.util.List;
+import java.util.Optional;
+
+@CrossOrigin(origins = "*", maxAge = 3600)
+@RestController
+@RequestMapping("/items")
+public class ItemController {
+    
+    @Autowired
+    private ItemService itemService;
+    
+    @Autowired
+    private UserService userService;
+    
+    @GetMapping("/search/{query}")
+    public ResponseEntity<?> searchItems(@PathVariable String query) {
+        List<Item> items = itemService.searchItems(query);
+        return ResponseEntity.ok(items);
+    }
+    
+    @GetMapping("/view/{name}")
+    public ResponseEntity<?> getItem(@PathVariable String name) {
+        Optional<Item> item = itemService.findByName(name);
+        if (item.isPresent()) {
+            return ResponseEntity.ok(item.get());
+        } else {
+            return ResponseEntity.ok(new MessageResponse("Item not found. Would you like to contribute information?"));
+        }
+    }
+    
+    @PostMapping("/contribute")
+    @PreAuthorize("hasRole('USER')")
+    public ResponseEntity<?> contributeItem(@Valid @RequestBody ItemRequest itemRequest, Authentication authentication) {
+        UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
+        Long userId = userDetails.getId();
+        
+        // Check if item already exists
+        Optional<Item> existingItem = itemService.findByName(itemRequest.getName());
+        if (existingItem.isPresent()) {
+            return ResponseEntity.badRequest().body(new MessageResponse("Item already exists!"));
+        }
+        
+        // Create new item
+        Item item = new Item(
+            itemRequest.getName(),
+            itemRequest.getRawMaterials(),
+            itemRequest.getHowToMake(),
+            itemRequest.getHowToUse(),
+            itemRequest.getWhereToUse(),
+            userId
+        );
+        
+        // Validate item content
+        if (!itemService.validateItemContent(item)) {
+            return ResponseEntity.badRequest().body(new MessageResponse("Content validation failed. Please check your input."));
+        }
+        
+        // Save item and update user credits
+        itemService.saveItem(item);
+        userService.addCredits(userId, 10);
+        
+        return ResponseEntity.ok(new MessageResponse("Item contributed successfully! You earned 10 credits."));
+    }
+    
+    @PutMapping("/edit/{id}")
+    @PreAuthorize("hasRole('USER')")
+    public ResponseEntity<?> editItem(@PathVariable Long id, @Valid @RequestBody ItemRequest itemRequest, Authentication authentication) {
+        UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
+        Long userId = userDetails.getId();
+        
+        Optional<Item> itemOptional = itemService.findById(id);
+        if (!itemOptional.isPresent()) {
+            return ResponseEntity.badRequest().body(new MessageResponse("Item not found!"));
+        }
+        
+        Item item = itemOptional.get();
+        
+        // Check if user is the contributor
+        if (!item.getContributedBy().equals(userId)) {
+            return ResponseEntity.badRequest().body(new MessageResponse("You can only edit your own contributions!"));
+        }
+        
+        // Update item
+        item.setRawMaterials(itemRequest.getRawMaterials());
+        item.setHowToMake(itemRequest.getHowToMake());
+        item.setHowToUse(itemRequest.getHowToUse());
+        item.setWhereToUse(itemRequest.getWhereToUse());
+        
+        // Validate updated content
+        if (!itemService.validateItemContent(item)) {
+            return ResponseEntity.badRequest().body(new MessageResponse("Content validation failed. Please check your input."));
+        }
+        
+        itemService.saveItem(item);
+        return ResponseEntity.ok(new MessageResponse("Item updated successfully!"));
+    }
+    
+    @GetMapping("/my-contributions")
+    @PreAuthorize("hasRole('USER')")
+    public ResponseEntity<?> getMyContributions(Authentication authentication) {
+        UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
+        Long userId = userDetails.getId();
+        
+        List<Item> contributions = itemService.getUserContributions(userId);
+        return ResponseEntity.ok(contributions);
+    }
+}
